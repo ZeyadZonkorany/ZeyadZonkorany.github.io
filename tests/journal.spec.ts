@@ -69,7 +69,10 @@ test('Header Index Eclipse has its own poster, share image and full-size diagram
   await feature.click();
   await expect(page.locator('.article-header h1')).toHaveText('Header Index Eclipse: When Header Position Rewrites Trust');
   await expect(page.locator('.article-cover .poster-eclipse')).toBeVisible();
-  await expect(page.locator('.article-toc li')).toHaveCount(12);
+  const source = await readFile('src/content/posts/header-index-eclipse.md', 'utf8');
+  const headings = Array.from(source.matchAll(/^#{2,3} (.+)$/gm), match => match[1]);
+  expect(headings.length).toBeGreaterThan(0);
+  await expect(page.locator('.article-toc li a')).toHaveText(headings);
   const images = page.locator('.prose img');
   await expect(images).toHaveCount(3);
   for (const image of await images.all()) {

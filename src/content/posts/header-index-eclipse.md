@@ -298,26 +298,8 @@ The full condition set is specific:
 
 The primitive was demonstrated locally against stock components. I did not test it against a production site.
 
-## Fixing the root condition
-
-The presence accessor should return an explicit Boolean without narrowing the stored index:
-
-```cpp
-// Corrected normalized form
-bool trustedHeaderIsSet() const
-{
-    return trusted_header_index != 0;
-}
-```
-
-Returning the original `short` also preserves the value, although a Boolean return better matches the function's name and its callers.
-
-The patched build returned the full-width value from the accessor. The slot-256 behavior no longer reproduced after that change.
-
-A regression test should place both preferred identity fields at positions 255, 256, 257, 511, 512, and 513, then compare the selected request identity. The fallback deserves its own test: when a trusted deployment requires a proxy-supplied identity, an apparently missing preferred field should fail closed instead of transferring authority to weaker input.
-
 ## The next boundary
 
 Header Index Eclipse gives future experiments a precise model. Move trusted metadata through parser-owned collections, keep its bytes fixed, and watch the downstream decision at exact integer boundaries. The next useful targets are components where a front end appends metadata and a later layer records that metadata by position.
 
-The strongest signal is a periodic false absence: the item exists, its stored value is correct, and only its position causes another layer to behave as if it never arrived. A field at slot 256 should remain present or be rejected. It should never disappear because a presence check returned only its low byte.
+The strongest signal is a periodic false absence: the item exists, its stored value is correct, and only its position causes another layer to behave as if it never arrived. That difference between physical presence and logical absence is the primitive.
