@@ -32,9 +32,9 @@ test('dark is the default, navigation is separated, and the selected theme persi
 
 test('Research contains both credited source links and archive filters work', async ({ page }) => {
   await page.goto('/writing/');
-  await expect(page.locator('.archive-entry:visible')).toHaveCount(8);
-  await page.getByRole('button', { name: 'Research 3' }).click();
-  await expect(page.locator('.archive-entry:visible')).toHaveCount(3);
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(9);
+  await page.getByRole('button', { name: 'Research 4' }).click();
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(4);
   for (const [title, href] of researchLinks) {
     const link = page.locator('.archive-list').getByRole('link', { name: title, exact: false });
     await expect(link).toHaveAttribute('href', href);
@@ -54,15 +54,40 @@ test('Research contains both credited source links and archive filters work', as
   await page.getByRole('searchbox', { name: 'Search articles', exact: true }).fill('nothing-matches-this');
   await expect(page.locator('.archive-entry:visible')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(page.locator('.archive-entry:visible')).toHaveCount(8);
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(9);
   await page.goto('/writing/?category=Research&q=CSS');
   await expect(page.locator('.archive-entry:visible')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Research 3' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Research 4' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Header Index Eclipse has its own poster, share image and full-size diagrams', async ({ page, request }) => {
+  const path = '/writing/header-index-eclipse/';
+  await page.goto('/');
+  const feature = page.locator(`.research-feature[href="${path}"]`);
+  await expect(feature.locator('.poster-eclipse')).toBeVisible();
+  await expect(feature.locator('.poster-eclipse')).not.toContainText(/\d/);
+  await feature.click();
+  await expect(page.locator('.article-header h1')).toHaveText('Header Index Eclipse: When Header Position Rewrites Trust');
+  await expect(page.locator('.article-cover .poster-eclipse')).toBeVisible();
+  await expect(page.locator('.article-toc li')).toHaveCount(12);
+  const images = page.locator('.prose img');
+  await expect(images).toHaveCount(3);
+  for (const image of await images.all()) {
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(image.locator('..')).toHaveAttribute('href', (await image.getAttribute('src'))!);
+  }
+  const sharePath = '/images/header-index-eclipse/social.png';
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://zeyadzonkorany.github.io' + sharePath);
+  const share = await request.get(sharePath);
+  expect(share.headers()['content-type']).toContain('image/png');
+  const png = await share.body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
 });
 
 test('dnsjava research is featured with its advisory, reproducer, and fix status', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.research-feature')).toHaveCount(3);
+  await expect(page.locator('.research-feature')).toHaveCount(4);
   await expect(page.locator('.research-feature[href="/writing/dnsjava-x25-unicode-digits/"] .poster-x25')).toBeVisible();
   for (const [, href] of researchLinks) {
     await expect(page.locator(`.research-feature[href="${href}"]`)).toBeVisible();
@@ -183,7 +208,7 @@ test('reading controls and article links work', async ({ page, context }) => {
 test('pages and search fit mobile, tablet, and desktop screens', async ({ page }) => {
   for (const width of [320, 360, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/writing/', '/projects/', '/about/', '/writing/a-place-for-the-details/', '/writing/end/', '/writing/1nfin1ty/', '/writing/dnsjava-x25-unicode-digits/', '/writing/sos-styles-origins-state/', '/writing/wings-crossing-layers/', '/404.html']) {
+    for (const path of ['/', '/writing/', '/projects/', '/about/', '/writing/a-place-for-the-details/', '/writing/end/', '/writing/1nfin1ty/', '/writing/dnsjava-x25-unicode-digits/', '/writing/header-index-eclipse/', '/writing/sos-styles-origins-state/', '/writing/wings-crossing-layers/', '/404.html']) {
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
       const sizes = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
@@ -200,7 +225,7 @@ test('pages and search have no automated accessibility violations in both themes
   for (const theme of ['light', 'dark']) {
     await page.goto('/');
     await page.evaluate((value) => localStorage.setItem('zonkor-theme-v2', value), theme);
-    for (const path of ['/', '/writing/', '/projects/', '/about/', '/writing/a-place-for-the-details/', '/writing/end/', '/writing/1nfin1ty/', '/writing/dnsjava-x25-unicode-digits/', '/writing/sos-styles-origins-state/', '/writing/wings-crossing-layers/']) {
+    for (const path of ['/', '/writing/', '/projects/', '/about/', '/writing/a-place-for-the-details/', '/writing/end/', '/writing/1nfin1ty/', '/writing/dnsjava-x25-unicode-digits/', '/writing/header-index-eclipse/', '/writing/sos-styles-origins-state/', '/writing/wings-crossing-layers/']) {
       await page.goto(path);
       await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))));
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
@@ -219,6 +244,7 @@ test('feeds, metadata, source attribution, and draft exclusion are correct', asy
   expect(await rss.text()).toContain('EnD — Sekai CTF 2026');
   expect(await rss.text()).toContain('1nfin1ty — 0xL4ugh CTF v5');
   expect(await rss.text()).toContain('/writing/dnsjava-x25-unicode-digits/');
+  expect(await rss.text()).toContain('/writing/header-index-eclipse/');
   expect(await rss.text()).toContain('/writing/sos-styles-origins-state/');
   expect(await rss.text()).toContain('/writing/wings-crossing-layers/');
   expect(await rss.text()).not.toContain('Your first research entry');
@@ -228,6 +254,7 @@ test('feeds, metadata, source attribution, and draft exclusion are correct', asy
   expect(sitemap).toContain('https://zeyadzonkorany.github.io/writing/end/');
   expect(sitemap).toContain('https://zeyadzonkorany.github.io/writing/1nfin1ty/');
   expect(sitemap).toContain('https://zeyadzonkorany.github.io/writing/dnsjava-x25-unicode-digits/');
+  expect(sitemap).toContain('https://zeyadzonkorany.github.io/writing/header-index-eclipse/');
   expect(sitemap).toContain('https://zeyadzonkorany.github.io/writing/sos-styles-origins-state/');
   expect(sitemap).toContain('https://zeyadzonkorany.github.io/writing/wings-crossing-layers/');
   expect(sitemap).not.toContain('your-first-research-entry');
@@ -248,7 +275,7 @@ test('the site remains readable without JavaScript and respects reduced motion',
   await expect(noJsPage.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(noJsPage.getByRole('heading', { name: 'Categories', exact: true })).toBeVisible();
   await noJsPage.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Writing', exact: true }).click();
-  await expect(noJsPage.locator('.archive-entry')).toHaveCount(8);
+  await expect(noJsPage.locator('.archive-entry')).toHaveCount(9);
   await expect(noJsPage.getByRole('button', { name: 'Search', exact: true })).toHaveCount(0);
   await expect(noJsPage.locator('.archive-controls')).not.toBeVisible();
   await noJs.close();

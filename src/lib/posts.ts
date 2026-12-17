@@ -12,5 +12,5 @@ export function readingTime(post: Post) {
 }
 
 export function formatDate(date: Date) {
-  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Cairo' });
 }

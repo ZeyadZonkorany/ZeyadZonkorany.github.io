@@ -6,9 +6,9 @@ import { publishedPosts, formatDate, readingTime } from '../../lib/posts';
 import { researchReferences } from '../../lib/references';
 const posts = await publishedPosts();
 const entries = [
-  ...researchReferences.map((item) => ({ ...item, description: 'External reference · ZeroSploit', meta: 'Reference · ZeroSploit', search: `${item.title} ${item.tags.join(' ')} ZeroSploit`, external: true })),
-  ...posts.map((post) => ({ id: post.id, title: post.data.title, href: `/writing/${post.id}/`, category: post.data.category, cover: post.data.cover, description: post.data.description, tags: post.data.tags, meta: `${formatDate(post.data.date)} · ${readingTime(post)} min read`, search: `${post.data.title} ${post.data.description} ${post.data.tags.join(' ')} ${post.body ?? ''}`, external: false })),
-];
+  ...researchReferences.map((item) => ({ ...item, date: Date.parse(item.added), description: 'External reference · ZeroSploit', meta: 'Reference · ZeroSploit', search: `${item.title} ${item.tags.join(' ')} ZeroSploit`, external: true })),
+  ...posts.map((post) => ({ id: post.id, date: post.data.date.getTime(), title: post.data.title, href: `/writing/${post.id}/`, category: post.data.category, cover: post.data.cover, description: post.data.description, tags: post.data.tags, meta: `${formatDate(post.data.date)} · ${readingTime(post)} min read`, search: `${post.data.title} ${post.data.description} ${post.data.tags.join(' ')} ${post.body ?? ''}`, external: false })),
+].sort((a, b) => b.date - a.date);
 const categories = ['All', 'Research', 'CTF', 'Notes'];
 ---
 <Base title="Writing — Zonkor" description="Security research, CTF writeups, technical notes, and research references selected by Zonkor.">

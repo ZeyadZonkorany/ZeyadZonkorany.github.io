@@ -126,6 +126,10 @@ main:focus { outline: none; }
 .poster-type { font-family: var(--heading); font-stretch: 90%; }
 .poster-mono { font-family: var(--mono); }
 .poster-shift { transform-origin: center; transition: transform .6s var(--ease); }
+/* Align the two disks on hover to leave just the rim of sunlight. */
+a:is(:hover, :focus-visible) .poster-eclipse .poster-shift {
+  transform: translate(calc(37px + var(--shift-x, 0px) * .4), calc(34px + var(--shift-y, 0px) * .4));
+}
 .site-footer { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; padding: 36px 0; border-top: 1px solid var(--line); }
 .footer-brand { width: 88px; }
 .footer-copyright { color: var(--faint); font-size: 11px; }

@@ -68,7 +68,7 @@
 .section-heading a { font-size: 13px; }
 .section-heading svg { color: var(--accent); }
 .research-spread, .ctf-feature-grid { display: grid; gap: var(--gap); }
-.research-spread { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.research-spread { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(18px, 1.85vw, 26px); }
 .ctf-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cover, .ctf-cover { overflow: hidden; aspect-ratio: 18/13; border-radius: 5px; }
 .cover .poster, .ctf-cover .poster { transition: transform .65s var(--ease); }
@@ -106,6 +106,12 @@ a:is(:hover,:focus-visible) .cover .poster-shift, .ctf-preview:hover .poster-shi
 .ctf-preview > svg { color: var(--muted); }
 @media (min-width: 641px) and (max-width: 1100px) {
   .landscape { mask-image: linear-gradient(to right, transparent max(0px, 285px - 26vw), #000 36%, #000 94%, transparent); }
+}
+@media (min-width: 1001px) {
+  .research-section h3 { font-size: clamp(21px, 1.75vw, 25px); gap: 10px; }
+}
+@media (max-width: 1000px) {
+  .research-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 36px; }
 }
 @media (max-width: 960px) {
   .landscape { width: 74%; }

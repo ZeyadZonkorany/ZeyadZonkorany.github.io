@@ -16,7 +16,7 @@ const { Content, headings } = await render(post);
 const toc = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.data.title, description: post.data.description, datePublished: post.data.date.toISOString(), dateModified: (post.data.updated ?? post.data.date).toISOString(), author: { '@type': 'Person', name: 'Zonkor', url: new URL('/about/', Astro.site).href }, mainEntityOfPage: Astro.url.href };
 ---
-<Base title={`${post.data.title} — Zonkor`} description={post.data.description} article>
+<Base title={`${post.data.title} — Zonkor`} description={post.data.description} socialImage={post.data.socialImage} article>
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\u003c')} />
   <div class="reading-progress" aria-hidden="true"><div id="reading-progress-bar"></div></div>
   <div class="article-shell">
