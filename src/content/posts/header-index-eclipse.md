@@ -10,11 +10,11 @@ tags: [http, headers, parsing, web-security]
 draft: false
 ---
 
-At position 255, the server used the identity supplied by its trusted proxy. At position 256, it ignored that identity and took a fallback path. At position 257, the trusted value returned.
+A trusted proxy can add the correct client identity, the backend can parse that field intact, and the security layer can still behave as if the field never arrived.
 
-The header at position 256 had not been removed or damaged. It reached the server with the same name and value as the neighboring tests. Only its position in an internal collection had changed.
+The failure begins after parsing. The server records the field by its position in a private collection. Later code asks whether the field exists by reading that stored position through a narrower type. If the narrowed result collides with the value used for "missing," the trusted field becomes logically absent while remaining physically present.
 
-I call this technique Header Index Eclipse. A parser stores the position of a security-relevant field, then later code reads that position through a smaller integer type. At certain positions, the narrowed value becomes zero. If zero also means "field not found," a present field disappears from the trust decision.
+I call this technique Header Index Eclipse.
 
 The technique treats internal position as attacker-controlled input. Most header fuzzing mutates names, values, or syntax. Header Index Eclipse keeps those properties fixed and moves a trusted item through parser-owned collections until the metadata describing it changes meaning.
 
@@ -24,23 +24,9 @@ The new attack surface is the parser's position metadata. Once a request can inf
 
 The first confirmed implementation used trusted client-IP logic. It exposed a general primitive made of attacker-controlled collection growth, index narrowing, a zero sentinel, and a weaker fallback.
 
-One request passes through several representations: the field list on the wire, the list admitted by the proxy, the order after the proxy appends its own metadata, the backend's filtered header collection, and the one-byte result used by the trust branch. The trigger exists in the backend's private collection. A client can control that position without seeing it directly.
+One request passes through several representations: the field list on the wire, the list admitted by the proxy, the order after the proxy appends its own metadata, the backend's filtered header collection, and the narrowed result used by the trust branch. The trigger exists in the backend's private collection. A client can control that position without seeing it directly.
 
-```text
-Internal position   Identity source selected
------------------   ------------------------
-255                 trusted proxy field
-256                 fallback field
-257                 trusted proxy field
-
-511                 trusted proxy field
-512                 fallback field
-513                 trusted proxy field
-```
-
-That repeating one-position gap is the signature. A normal size limit fails at a boundary and stays failed. An index eclipse opens for one position, closes again, and returns at the next exact multiple of the narrowed integer range.
-
-The anomaly occupies one internal position out of every 256. A sweep that samples positions 255 and 257 but skips 256 reports normal behavior on both sides of the bug.
+The visible signal is a narrow, periodic change in the downstream decision. It appears at one internal position, disappears immediately afterward, and returns after a fixed interval. A normal capacity limit fails at a boundary and stays failed; an index eclipse briefly changes meaning and then restores the original behavior.
 
 ## The core primitive
 
