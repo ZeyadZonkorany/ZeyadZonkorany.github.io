@@ -54,7 +54,7 @@ function setup() {
       aperture.setAttribute('cy', String((event.clientY - rect.top) / rect.height * 240));
     }, { passive: true, signal });
   });
-  document.querySelectorAll<HTMLElement>('.research-feature .cover').forEach((cover) => {
+  document.querySelectorAll<HTMLElement>('.cover').forEach((cover) => {
     cover.addEventListener('pointermove', (event) => {
       if (event.pointerType === 'touch' || reduceMotion.matches) return;
       const rect = cover.getBoundingClientRect();
@@ -240,8 +240,45 @@ function setup() {
   const progress = document.querySelector<HTMLElement>('#reading-progress-bar');
   if (article && progress) {
     const headings = Array.from(article.querySelectorAll<HTMLElement>('h2, h3'));
+    const contents = document.querySelector<HTMLElement>('.article-toc');
+    const list = contents?.querySelector('ol');
+    const button = contents?.querySelector<HTMLButtonElement>('.toc-toggle');
     const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.article-toc ol a'));
-    let ticking = false;
+    let activeLink: HTMLAnchorElement | undefined;
+    const revealCurrent = () => {
+      if (!activeLink || !list?.clientHeight) return;
+      const item = activeLink.getBoundingClientRect();
+      const box = list.getBoundingClientRect();
+      if (item.top < box.top || item.bottom > box.bottom) {
+        list.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+      }
+    };
+    if (button && contents) {
+      const isOpen = () => button.getAttribute('aria-expanded') === 'true';
+      const close = () => button.setAttribute('aria-expanded', 'false');
+      button.addEventListener('click', () => {
+        button.setAttribute('aria-expanded', String(!isOpen()));
+        if (isOpen()) {
+          if (list && list.getBoundingClientRect().bottom > innerHeight) {
+            contents.scrollIntoView({ block: 'start' });
+          }
+          revealCurrent();
+        }
+      }, { signal });
+      document.addEventListener('click', event => {
+        if (isOpen() && event.target instanceof Element && (!contents.contains(event.target) || event.target.closest('a'))) close();
+      }, { signal });
+      document.addEventListener('focusin', event => {
+        if (isOpen() && event.target instanceof Node && !contents.contains(event.target)) close();
+      }, { signal });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && isOpen()) {
+          close();
+          button.focus();
+        }
+      }, { signal });
+    }
+    let readFrame = 0;
     const updateReading = () => {
       const rect = article.getBoundingClientRect();
       const start = rect.top + scrollY - 80;
@@ -250,19 +287,23 @@ function setup() {
       progress.style.transform = `scaleX(${percentage})`;
       let current = headings[0]?.id;
       headings.forEach((heading) => { if (heading.getBoundingClientRect().top <= 160) current = heading.id; });
-      links.forEach((link) => {
-        const active = link.hash === `#${current}`;
-        link.classList.toggle('current', active);
-        if (active) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      });
-      ticking = false;
+      const nextLink = links.find(link => link.hash === `#${current}`);
+      if (nextLink !== activeLink) {
+        activeLink?.classList.remove('current');
+        activeLink?.removeAttribute('aria-current');
+        activeLink = nextLink;
+        activeLink?.classList.add('current');
+        activeLink?.setAttribute('aria-current', 'location');
+        if (!list?.matches(':hover, :focus-within')) revealCurrent();
+      }
+      readFrame = 0;
     };
     const onScroll = () => {
-      if (!ticking) { requestAnimationFrame(updateReading); ticking = true; }
+      if (!readFrame) readFrame = requestAnimationFrame(updateReading);
     };
     document.addEventListener('scroll', onScroll, { passive: true, signal });
     window.addEventListener('resize', onScroll, { passive: true, signal });
+    signal.addEventListener('abort', () => cancelAnimationFrame(readFrame), { once: true });
     updateReading();
   }
 }

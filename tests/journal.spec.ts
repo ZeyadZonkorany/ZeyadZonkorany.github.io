@@ -256,3 +256,52 @@ test('the site remains readable without JavaScript and respects reduced motion',
   await page.goto('/');
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
 });
+
+test('cover artwork keeps its aspect ratio and the landscape responds to motion preferences', async ({ page }) => {
+  await page.goto('/');
+  const ridge = page.locator('.landscape [data-depth]').last();
+  const start = await ridge.evaluate(element => getComputedStyle(element).transform);
+  await page.mouse.move(1080, 260);
+  await expect(ridge).not.toHaveCSS('transform', start);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(ridge).toHaveCSS('transform', 'none');
+  await page.mouse.move(250, 125);
+  await expect(ridge).toHaveCSS('transform', 'none');
+  const feature = page.locator('.research-feature').first();
+  const cover = feature.locator('.cover');
+  const transitionName = await cover.evaluate(element => getComputedStyle(element).viewTransitionName);
+  expect(transitionName).toMatch(/^art-/);
+  await feature.click();
+  await expect(page.locator('.article-cover')).toHaveCSS('view-transition-name', transitionName);
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    const bounds = await page.locator('.article-cover').boundingBox();
+    expect(bounds!.width / bounds!.height).toBeCloseTo(18 / 13, 2);
+  }
+});
+
+test('mobile contents can be dismissed, jump to a visible heading, and return to the top', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/writing/wings-crossing-layers/');
+  const toc = page.getByRole('navigation', { name: 'Table of contents' });
+  const toggle = toc.getByRole('button', { name: 'On this page' });
+  await expect(toc.locator('ol')).toBeHidden();
+  await toggle.click();
+  await expect(toc.locator('ol')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  const link = toc.locator('li a').nth(2);
+  const hash = await link.getAttribute('href');
+  await link.click();
+  await expect(toc.locator('ol')).toBeHidden();
+  await expect(link).toHaveAttribute('aria-current', 'location');
+  await expect(page.locator(hash!)).toBeInViewport();
+  const bar = await toc.boundingBox();
+  const heading = await page.locator(hash!).boundingBox();
+  expect(heading!.y).toBeGreaterThan(bar!.y + bar!.height);
+  await toc.getByRole('link', { name: 'Back to top' }).click();
+  await expect(page.locator('.site-header')).toBeInViewport();
+});

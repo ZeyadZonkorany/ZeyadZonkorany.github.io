@@ -102,8 +102,21 @@ const { kind } = Astro.props;
       <text x="548" y="433" font-size="49" font-weight="700" fill="#25312c" class="poster-type">v5</text>
     </g>
     <text x="29" y="488" font-size="16" letter-spacing="3" fill="#25312c" class="poster-mono">0xL4ugh / WEB</text>
-  </> : kind === 'ctf' || kind === 'web' ? <>
-    <path fill={kind === 'ctf' ? '#b9bda6' : '#b47f6b'} d="M0 0H720V520H0Z" />
+  </> : kind === 'web' ? <>
+    <path fill="#b47f6b" d="M0 0H720V520H0Z"/>
+    <path stroke="#392c26" opacity=".35" d="M0 130H720M0 260H720M0 390H720M120 0V520M240 0V520M360 0V520M480 0V520M600 0V520"/>
+    <g class="poster-shift">
+      <g transform="rotate(-22 360 260)" stroke="#26312a" stroke-width="5">
+        <circle cx="360" cy="260" r="199" fill="#dfd6bf"/>
+        <ellipse cx="360" cy="260" rx="140" ry="199"/>
+        <ellipse cx="360" cy="260" rx="65" ry="199"/>
+        <path d="M161 260h398M187 163h346M187 357h346M237 104h246M237 416h246"/>
+      </g>
+      <path stroke="#26312a" stroke-width="22" d="M548 99C588 83 629 80 639 101C683 186 170 475 84 403C57 375 105 333 149 303"/>
+      <path fill="#26312a" d="M89 278l75 9 -22 72Z"/>
+    </g>
+  </> : kind === 'ctf' ? <>
+    <path fill="#b9bda6" d="M0 0H720V520H0Z" />
     <g class="poster-shift" stroke="#26312a" stroke-width="3">
       {[0, 1, 2, 3].map((n) => <path d={`M${110+n*46} ${55+n*60}h300l90 70v175h-390Z`} fill={n % 2 === 0 ? '#dfd6bf' : 'none'} />)}
       <path d="M290 260L354 318L290 374M392 374H466" stroke="#26312a" stroke-width="14" />

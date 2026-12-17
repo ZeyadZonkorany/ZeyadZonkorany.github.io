@@ -1,0 +1,92 @@
+---
+/* Each profile is drawn once, then printed in progressively offset lines.
+   The fine ridges are deterministic so the drawing stays still between visits. */
+function ridge(points: number[][], roughness: number) {
+  let path = '';
+  for (let i = 1; i < points.length; i++) {
+    const [x1, y1] = points[i - 1];
+    const [x2, y2] = points[i];
+    for (let x = x1; x < x2; x += 3) {
+      const y = y1 + (y2 - y1) * (x - x1) / (x2 - x1);
+      const noise = Math.sin(x * .15) * 2.5 + Math.cos(x * .29) * 1.3 + Math.sin(x * .92) * 1.8;
+      path += (path ? ' ' : 'M') + x + ',' + Math.round(y + noise * roughness);
+    }
+  }
+  return path;
+}
+
+const ranges = [
+  { id: 'horizon', depth: 2, lines: 0, drift: 0, path: ridge([
+    [-60,270],[210,192],[263,168],[297,181],[365,146],[404,166],[456,136],[485,154],
+    [500,147],[554,189],[588,177],[623,199],[647,184],[659,187],[714,145],[735,159],
+    [784,127],[809,136],[886,108],[957,146],[1020,127]
+  ], 1.15) },
+  { id: 'summit', depth: 4, lines: 33, drift: -2.8, path: ridge([
+    [-60,260],[138,244],[225,202],[284,194],[317,170],[336,169],[400,107],[420,123],
+    [431,124],[451,151],[488,166],[546,209],[573,201],[612,222],[656,208],[691,181],
+    [710,182],[752,143],[790,124],[823,86],[841,104],[851,102],[913,160],[966,180],[1080,185]
+  ], .95) },
+  { id: 'valley', depth: 8, lines: 33, drift: 3.3, path: ridge([
+    [-160,300],[120,243],[215,219],[248,202],[265,205],[300,181],[318,189],[336,188],
+    [412,232],[455,242],[538,274],[610,259],[657,237],[695,229],[781,184],[796,186],
+    [842,164],[869,171],[939,135],[1020,121]
+  ], .58) },
+  { id: 'foothill', depth: 13, lines: 32, drift: -3.3, path: ridge([
+    [-60,335],[73,288],[130,289],[221,253],[297,265],[361,252],[398,255],[454,283],
+    [509,288],[605,324],[650,313],[694,292],[746,282],[794,252],[895,230],[1008,175],[1090,162]
+  ], .34) },
+];
+
+const stars = Array.from({ length: 114 }, (_, i) => {
+  const x = 64 + (i * 7919 % 863);
+  const y = 10 + (i * i * 3271 % 199);
+  return `M${x} ${y}h.1`;
+}).join('');
+---
+<svg class="landscape" viewBox="0 0 960 400" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="sunset" x2="0" y2="1">
+      <stop stop-color="#edb899"/><stop offset="1" stop-color="#b96f55"/>
+    </linearGradient>
+    <radialGradient id="sky">
+      <stop stop-color="#dc9872" stop-opacity=".18"/><stop offset="1" stop-color="#dc9872" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="320">
+      <stop stop-color="var(--blue)" stop-opacity=".85"/>
+      <stop offset="1" stop-color="var(--blue)" stop-opacity=".13"/>
+    </linearGradient>
+    <mask id="sun-cuts">
+      <circle cx="604" cy="157" r="90" fill="white"/>
+      {Array.from({length: 16}, (_, i) => <path d={`M510 ${128+i*7}h188`} stroke="black" stroke-width={.6 + i * .37}/>)}
+    </mask>
+    <path id="starlight" d="M0-7Q.6-.7 6 0Q.6.6 0 7Q-.6.6-6 0Q-.6-.7 0-7" fill="var(--text)"/>
+    {ranges.map(({id, path}) => <path id={id} d={path + 'V460H-160Z'}/>)}
+  </defs>
+  <g data-depth="1">
+    <ellipse cx="604" cy="169" rx="315" ry="169" fill="url(#sky)"/>
+    <path d={stars} stroke="var(--text)" stroke-width="1.7" stroke-linecap="round" opacity=".46"/>
+    <g stroke="var(--accent)" stroke-width=".85">
+      <circle cx="604" cy="157" r="110" opacity=".53"/>
+      <circle cx="604" cy="157" r="136" stroke-dasharray="1 5" opacity=".68"/>
+      <path d="M604 15v23M463 157h282" opacity=".53"/>
+    </g>
+    <circle cx="604" cy="21" r="2.6" fill="var(--accent)"/>
+    <use href="#starlight" x="308" y="94"/>
+    <use href="#starlight" x="739" y="63"/>
+    <use href="#starlight" x="901" y="96"/>
+    <circle cx="604" cy="157" r="90" fill="url(#sunset)" mask="url(#sun-cuts)"/>
+  </g>
+  {ranges.map(({id, depth, lines, drift}) =>
+    <g data-depth={depth}>
+      <use href={`#${id}`} fill="var(--bg)"/>
+      <use href={`#${id}`} fill="var(--blue)" opacity={lines ? '.035' : '.21'}/>
+      <use href={`#${id}`} stroke="var(--blue)" stroke-opacity=".76" stroke-width="1.15"/>
+      <g stroke="url(#ink)" stroke-width=".95">
+        {Array.from({length: lines}, (_, i) => {
+          const n = i + 1;
+          return <use href={`#${id}`} transform={`translate(${Math.round(n*drift)} ${Math.round(n*4.1 + n*n*.052)})`} opacity={(1 - n / (lines + 2)).toFixed(2)}/>;
+        })}
+      </g>
+    </g>
+  )}
+</svg>
