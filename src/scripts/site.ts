@@ -49,12 +49,13 @@ function setup() {
     }).catch(() => hero.querySelector('.ribbon-stage')?.classList.add('still'));
   }
   document.querySelectorAll<SVGSVGElement>('.interactive-wordmark').forEach((svg) => {
-    const aperture = svg.querySelector<SVGCircleElement>('.wordmark-aperture');
+    const wash = svg.querySelector('#wordmark-wash');
     svg.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'touch' || reduceMotion.matches || !aperture) return;
+      if (event.pointerType === 'touch' || reduceMotion.matches || !wash) return;
       const rect = svg.getBoundingClientRect();
-      aperture.setAttribute('cx', String((event.clientX - rect.left) / rect.width * 940));
-      aperture.setAttribute('cy', String((event.clientY - rect.top) / rect.height * 240));
+      const { width, height } = svg.viewBox.baseVal;
+      wash.setAttribute('cx', String((event.clientX - rect.left) / rect.width * width));
+      wash.setAttribute('cy', String((event.clientY - rect.top) / rect.height * height));
     }, { passive: true, signal });
   });
   document.querySelectorAll<HTMLElement>('.cover').forEach((cover) => {

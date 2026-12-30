@@ -1,7 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import Icon from '../components/Icon.astro';
-import { monogramPath } from '../lib/identity';
+import { brandZ } from '../lib/identity';
 import Wordmark from '../components/Wordmark.astro';
 import { publishedPosts } from '../lib/posts';
 import { researchReferences } from '../lib/references';
@@ -62,12 +62,8 @@ const searchData = JSON.stringify(searchItems);
     <div class:list={['site-frame', { 'home-frame': path === '/' }]}>
       <header class="site-header" transition:name="site-header">
         <a class="brand" href="/" aria-label="Zonkor, home">
-          <svg viewBox="-68 0 254 240" fill="currentColor" aria-hidden="true">
-            <g transform="skewX(-14) translate(30 0)">
-              <path d={monogramPath} transform="translate(-38)" fill="var(--accent)" />
-              <path d={monogramPath} stroke="var(--bg)" stroke-width="22" paint-order="stroke"/>
-              <path d="M-50 114H150V126H-50Z" fill="var(--bg)" />
-            </g>
+          <svg viewBox="-11 0 101 102" fill="currentColor" aria-hidden="true">
+            <path d={brandZ} />
           </svg>
         </a>
         <nav class="main-nav" aria-label="Main navigation">{navigation.map((item) => {

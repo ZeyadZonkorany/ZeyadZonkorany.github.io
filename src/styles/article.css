@@ -30,10 +30,9 @@
 .article-intro:only-child { grid-column: 1/-1; max-width: 700px; }
 .article-header h1 {
   font-size: clamp(40px, 4vw, 56px);
-  font-weight: 610;
-  font-stretch: 93%;
-  line-height: 1.065;
-  letter-spacing: -.043em;
+  font-weight: 540;
+  line-height: 1.12;
+  letter-spacing: -.037em;
   margin: 18px 0;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -82,8 +81,8 @@
 .prose > h1:first-child { display: none; }
 .prose > :first-child, .prose > h1:first-child + * { margin-top: 0; }
 .prose p, .prose ul, .prose ol { margin: 0 0 22px; }
-.prose h2 { margin: 46px 0 18px; font-size: 30px; line-height: 1.23; letter-spacing: -.035em; font-stretch: 96%; font-weight: 610; }
-.prose h3 { margin: 32px 0 15px; font-size: 21px; font-stretch: 96%; line-height: 1.35; font-weight: 600; }
+.prose h2 { margin: 46px 0 18px; font-size: 30px; line-height: 1.23; letter-spacing: -.035em; font-weight: 560; }
+.prose h3 { margin: 32px 0 15px; font-size: 21px; line-height: 1.35; font-weight: 560; }
 .prose a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .prose a:hover { text-decoration-color: var(--accent); }
 .prose a code { color: var(--text); }

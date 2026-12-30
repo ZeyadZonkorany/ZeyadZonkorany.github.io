@@ -315,6 +315,10 @@ test('the ribbon pauses, remembers the setting and follows reduced motion', asyn
   await toggle.click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(toggle).toBeHidden();
+  // Let the compositor present the last WebGL frame after the media query changes.
+  await page.evaluate(() => new Promise<void>(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
   const still = await sample();
   await page.mouse.move(1020, 550);
   expect((await sample()).equals(still)).toBe(true);
