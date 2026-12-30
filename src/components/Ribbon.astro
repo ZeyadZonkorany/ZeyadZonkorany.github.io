@@ -1,0 +1,29 @@
+---
+/* A line drawing follows the same two folds when WebGL or JS is unavailable. */
+const threads = Array.from({ length: 82 }, (_, i) => {
+  const t = i / 81;
+  const arc = Math.sin(t * Math.PI);
+  const point = (x: number, y: number) => Math.round(x) + ' ' + Math.round(y);
+  const top = point(630 + 175 * t, 124 + 112 * t);
+  const bottom = point(168 + 147 * t, 456 + 87 * t);
+  return [
+    'M', point(0, 142 + 196 * t),
+    'C', point(264, 438 - 243 * t), point(570 + 150 * t, -73 + 246 * t + 51 * arc), top,
+    'C', point(710 + 170 * t, 307 + 48 * t - 84 * arc), point(220 + 109 * t, 310 + 87 * t + 54 * arc), bottom,
+    'C', point(76 + 210 * t, 718 - 78 * t), point(595 + 152 * t, 288 + 256 * t - 113 * arc), point(1000, 572 - 157 * t)
+  ].join(' ');
+}).join('');
+---
+<div class="ribbon-stage" aria-hidden="true">
+  <svg class="ribbon-fallback" viewBox="0 0 1000 700" fill="none" focusable="false">
+    <defs>
+      <linearGradient id="silk" x2="0" y2="1">
+        <stop stop-color="var(--accent)" />
+        <stop offset=".53" stop-color="var(--blue)" />
+        <stop offset="1" stop-color="var(--accent)" />
+      </linearGradient>
+    </defs>
+    <path d={threads} stroke="url(#silk)" stroke-width="1.2" opacity=".54" />
+  </svg>
+  <canvas class="ribbon"></canvas>
+</div>

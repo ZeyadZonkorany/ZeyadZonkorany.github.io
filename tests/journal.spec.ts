@@ -281,23 +281,51 @@ test('the site remains readable without JavaScript and respects reduced motion',
   await expect(noJsPage.locator('.archive-entry')).toHaveCount(9);
   await expect(noJsPage.getByRole('button', { name: 'Search', exact: true })).toHaveCount(0);
   await expect(noJsPage.locator('.archive-controls')).not.toBeVisible();
+  await noJsPage.locator('.brand').click();
+  await expect(noJsPage.locator('.ribbon-fallback')).toBeVisible();
+  await expect(noJsPage.locator('.motion-toggle')).toBeHidden();
   await noJs.close();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
 });
 
-test('cover artwork keeps its aspect ratio and the landscape responds to motion preferences', async ({ page }) => {
+test('the ribbon pauses, remembers the setting and follows reduced motion', async ({ page }) => {
   await page.goto('/');
-  const ridge = page.locator('.landscape [data-depth]').last();
-  const start = await ridge.evaluate(element => getComputedStyle(element).transform);
-  await page.mouse.move(1080, 260);
-  await expect(ridge).not.toHaveCSS('transform', start);
+  const toggle = page.locator('.motion-toggle');
+  await expect(page.locator('.ribbon-stage')).toHaveClass(/ready|still/);
+  if (await page.locator('.ribbon-fallback').isVisible()) {
+    await expect(toggle).toBeHidden();
+    return;
+  }
+  // Sample only the middle of the moving artwork, clear of text and buttons.
+  const sample = () => page.screenshot({ clip: { x: 820, y: 310, width: 360, height: 340 } });
+  await expect(toggle).toHaveAccessibleName('Pause motion');
+  await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
+  const start = await sample();
+  await page.mouse.move(1030, 460);
+  expect((await sample()).equals(start)).toBe(false);
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName('Play motion');
+  const paused = await sample();
+  await page.mouse.move(930, 510);
+  expect((await sample()).equals(paused)).toBe(true);
+  await page.reload();
+  await expect(toggle).toHaveAccessibleName('Play motion');
+  await toggle.click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(ridge).toHaveCSS('transform', 'none');
-  await page.mouse.move(250, 125);
-  await expect(ridge).toHaveCSS('transform', 'none');
+  await expect(toggle).toBeHidden();
+  const still = await sample();
+  await page.mouse.move(1020, 550);
+  expect((await sample()).equals(still)).toBe(true);
+});
+
+test('home links lead to the gallery and cover artwork keeps its aspect ratio', async ({ page }) => {
+  await page.goto('/');
   const feature = page.locator('.research-feature').first();
+  await expect(page.locator('.latest')).toHaveAttribute('href', (await feature.getAttribute('href'))!);
+  await page.getByRole('link', { name: 'Browse writing' }).click();
+  await expect(page.locator('#research-heading')).toBeInViewport();
   const cover = feature.locator('.cover');
   const transitionName = await cover.evaluate(element => getComputedStyle(element).viewTransitionName);
   expect(transitionName).toMatch(/^art-/);

@@ -1,58 +1,117 @@
-// Move the four printed ridgelines at different depths. A still page costs no frames.
-export function setupHero(signal: AbortSignal) {
-  const hero = document.querySelector<HTMLElement>('.masthead');
-  if (!hero) return;
-  const layers = Array.from(hero.querySelectorAll<SVGGElement>('[data-depth]'), el => ({
-    el, depth: Number(el.dataset.depth)
-  }));
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let x = 0, y = 0, scroll = 0;
-  let pointerX = 0, pointerY = 0;
-  let frame = 0, previous = 0;
+import { createRibbon } from './ribbon';
 
-  const tick = (now: number) => {
-    frame = 0;
-    const rate = 1 - Math.exp(-Math.min(now - previous, 40) / 125);
-    previous = now;
-    const dx = pointerX - x;
-    const dy = pointerY - scroll - y;
-    const settled = Math.abs(dx) + Math.abs(dy) < .002;
-    x += dx * (settled ? 1 : rate);
-    y += dy * (settled ? 1 : rate);
-    for (const { el, depth } of layers) {
-      el.style.transform = `translate(${(x * depth).toFixed(2)}px, ${(y * depth).toFixed(2)}px)`;
-    }
-    if (!settled) frame = requestAnimationFrame(tick);
+export function setupHero(hero: HTMLElement, signal: AbortSignal) {
+  const scene = hero.querySelector<HTMLElement>('.ribbon-stage')!;
+  const canvas = scene.querySelector<HTMLCanvasElement>('.ribbon')!;
+  const toggle = hero.querySelector<HTMLButtonElement>('.motion-toggle')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const ribbon = createRibbon(canvas);
+  if (!ribbon) {
+    scene.classList.add('still');
+    return;
+  }
+
+  let width = 0, height = 0;
+  let frame = 0, previous = 0, seconds = 0;
+  let visible = true, paused = false, lost = false;
+  let x = 0, y = 0, targetX = 0, targetY = 0, strength = 0, hover = false;
+  let scroll = 0, offset = 0;
+  try { paused = localStorage.getItem('zonkor-motion') === 'paused'; } catch { /* Session only. */ }
+
+  const render = () => {
+    if (!width || !height || lost) return;
+    const dx = (x / width - .5) * strength;
+    const dy = (y / height - .5) * strength;
+    ribbon.draw(seconds, x, y, strength, 22 * dx, 14 * dy + offset * 22);
   };
-  const update = () => {
-    if (reduced.matches || frame) return;
-    previous = performance.now();
+  const tick = (now: number) => {
+    const dt = Math.min((now - previous) / 1000, .05);
+    previous = now;
+    seconds += dt;
+    const ease = 1 - Math.exp(-dt * 12);
+    x += (targetX - x) * ease;
+    y += (targetY - y) * ease;
+    strength += (Number(hover) - strength) * (1 - Math.exp(-dt * 5));
+    offset += (scroll - offset) * ease;
+    render();
     frame = requestAnimationFrame(tick);
   };
-  const readScroll = () => {
-    if (reduced.matches) return;
-    const rect = hero.getBoundingClientRect();
-    const next = Math.max(0, Math.min(1, -rect.top / rect.height));
-    if (scroll === next) return;
-    scroll = next;
-    update();
-  };
-  hero.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || reduced.matches) return;
-    const rect = hero.getBoundingClientRect();
-    pointerX = 1 - 2 * (event.clientX - rect.left) / rect.width;
-    pointerY = .5 - (event.clientY - rect.top) / rect.height;
-    update();
-  }, { passive: true, signal });
-  hero.addEventListener('pointerleave', () => { pointerX = pointerY = 0; update(); }, { signal });
-  window.addEventListener('scroll', readScroll, { passive: true, signal });
-  window.addEventListener('resize', readScroll, { signal });
-  reduced.addEventListener('change', () => {
+  const sync = () => {
     cancelAnimationFrame(frame);
-    frame = x = y = scroll = pointerX = pointerY = 0;
-    for (const { el } of layers) el.style.removeProperty('transform');
-    readScroll();
+    toggle.hidden = reduced.matches || lost;
+    toggle.classList.toggle('paused', paused);
+    toggle.title = paused ? 'Play motion' : 'Pause motion';
+    toggle.setAttribute('aria-label', toggle.title);
+    if (reduced.matches) {
+      strength = offset = 0;
+      render();
+    } else if (!paused && !lost && visible && !document.hidden) {
+      previous = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+  };
+
+  const resize = () => {
+    if (lost) return;
+    width = hero.clientWidth;
+    height = hero.clientHeight;
+    const scale = Math.min(window.devicePixelRatio, 2, Math.sqrt(5000000 / (width * height)));
+    const portrait = getComputedStyle(hero).getPropertyValue('--stacked').trim() === '1';
+    const light = document.documentElement.dataset.theme === 'light';
+    ribbon.resize(width, height, scale, portrait, light);
+    render();
+    scene.classList.add('ready');
+  };
+  const size = new ResizeObserver(resize);
+  size.observe(hero);
+  const theme = new MutationObserver(resize);
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  });
+  observer.observe(hero);
+
+  // Leave touch scrolling native. A tap lifts grains and releases them on finger-up.
+  const follow = (e: PointerEvent) => {
+    if (paused || reduced.matches || !e.isPrimary) return;
+    if (e.pointerType === 'touch' && (e.target as Element).closest('a,button')) return;
+    targetX = e.clientX;
+    targetY = e.clientY + window.scrollY;
+    if (strength < .01) {
+      x = targetX;
+      y = targetY;
+      if (e.pointerType === 'touch') strength = .55;
+    }
+    hover = true;
+  };
+  const release = () => { hover = false; };
+  hero.addEventListener('pointerdown', follow, { signal, passive: true });
+  hero.addEventListener('pointermove', follow, { signal, passive: true });
+  hero.addEventListener('pointerleave', release, { signal });
+  hero.addEventListener('pointercancel', release, { signal });
+  hero.addEventListener('pointerup', e => { if (e.pointerType === 'touch') release(); }, { signal });
+  window.addEventListener('scroll', () => {
+    if (height) scroll = Math.min(1, window.scrollY / height);
+  }, { signal, passive: true });
+  toggle.addEventListener('click', () => {
+    paused = !paused;
+    try { localStorage.setItem('zonkor-motion', paused ? 'paused' : 'playing'); } catch { /* Session only. */ }
+    sync();
   }, { signal });
-  signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true });
-  readScroll();
+  reduced.addEventListener('change', sync, { signal });
+  document.addEventListener('visibilitychange', sync, { signal });
+  canvas.addEventListener('webglcontextlost', () => {
+    lost = true;
+    scene.classList.add('still');
+    sync();
+  }, { signal });
+  signal.addEventListener('abort', () => {
+    cancelAnimationFrame(frame);
+    size.disconnect();
+    theme.disconnect();
+    observer.disconnect();
+    ribbon.dispose();
+  }, { once: true });
+  sync();
 }

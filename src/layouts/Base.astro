@@ -59,7 +59,7 @@ const searchData = JSON.stringify(searchItems);
   </head>
   <body id="top">
     <a class="skip-link" href="#main">Skip to content</a>
-    <div class="site-frame">
+    <div class:list={['site-frame', { 'home-frame': path === '/' }]}>
       <header class="site-header" transition:name="site-header">
         <a class="brand" href="/" aria-label="Zonkor, home">
           <svg viewBox="-68 0 254 240" fill="currentColor" aria-hidden="true">

@@ -256,6 +256,9 @@ input::placeholder { color: var(--faint); opacity: 1; }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 @keyframes command-appear { from { transform: translateY(-8px); } to { transform: translateY(0); } }
 
+@media (min-width: 841px) {
+  .site-header { grid-template-columns: 1fr auto auto; gap: clamp(36px, 5vw, 82px); }
+}
 @media (max-width: 840px) {
   .site-header { min-height: 70px; gap: 16px; }
   .main-nav { font-size: 13px; gap: clamp(12px, 3vw, 23px); }

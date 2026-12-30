@@ -3,11 +3,12 @@ import '../styles/home.css';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Wordmark from '../components/Wordmark.astro';
-import Landscape from '../components/Landscape.astro';
+import Ribbon from '../components/Ribbon.astro';
 import Poster from '../components/Poster.astro';
 import { researchReferences } from '../lib/references';
 import { publishedPosts, formatDate, readingTime } from '../lib/posts';
 const posts = await publishedPosts();
+const latest = posts.find(post => post.data.category === 'Research');
 const writeups = posts.filter((post) => post.data.category === 'CTF');
 const featuredWriteups = writeups.slice(0, 2);
 const olderWriteups = writeups.slice(2, 4);
@@ -18,17 +19,26 @@ const research = [
 ---
 <Base>
   <section class="masthead" aria-label="Zonkor">
-    <Landscape />
+    <Ribbon />
     <div class="hero-copy">
       <h1 class="display-name"><span class="sr-only">Zonkor.</span><Wordmark display /></h1>
       <p class="hero-description">Web security researcher. CTF player.</p>
-      <div class="hero-actions">
-        <a class="hero-pill" href="/writing/">Browse writing <Icon name="arrow" size={18} /></a>
-        <a class="hero-project-link" href="/projects/">Projects <Icon name="arrow" size={17} /></a>
-      </div>
+      {latest && <a class="latest" href={`/writing/${latest.id}/`}>
+        <span class="latest-label">Latest research</span>
+        <span class="latest-title">{latest.data.cardTitle ?? latest.data.title} <Icon name="arrow" size={18} /></span>
+      </a>}
+    </div>
+    <div class="hero-controls">
+      <a href="#research" class="browse"><Icon name="arrow" size={17} /> Browse writing</a>
+      <button class="motion-toggle" type="button" aria-label="Pause motion" hidden>
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <path class="pause" d="M6 4.5h2.5v11H6zm5.5 0H14v11h-2.5z"/>
+          <path class="play" d="M6 4l10 6-10 6z"/>
+        </svg>
+      </button>
     </div>
   </section>
-  <section class="research-section" aria-labelledby="research-heading">
+  <section id="research" class="research-section" aria-labelledby="research-heading">
     <div class="section-heading">
       <h2 id="research-heading">Research</h2>
       <a href="/writing/?category=Research">All research <Icon name="arrow" size={17} /></a>
