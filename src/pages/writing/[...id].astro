@@ -8,10 +8,15 @@ import Icon from '../../components/Icon.astro';
 import Poster from '../../components/Poster.astro';
 export async function getStaticPaths() {
   const posts = await publishedPosts();
-  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+  return posts.map((post, index) => {
+    const others = [...posts.slice(index + 1), ...posts.slice(0, index)];
+    const next = others.find(item => item.data.category === post.data.category) ?? others[0];
+    return { params: { id: post.id }, props: { post, next } };
+  });
 }
-interface Props { post: Post; }
-const { post } = Astro.props;
+interface Props { post: Post; next?: Post; }
+const { post, next } = Astro.props;
+const minutes = readingTime(post);
 const { Content, headings } = await render(post);
 const toc = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.data.title, description: post.data.description, datePublished: post.data.date.toISOString(), dateModified: (post.data.updated ?? post.data.date).toISOString(), author: { '@type': 'Person', name: 'Zonkor', url: new URL('/about/', Astro.site).href }, mainEntityOfPage: Astro.url.href };
@@ -29,11 +34,17 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'BlogPosting', headl
         <div class="entry-meta">
           <span class="category-label">{post.data.category}</span>
           <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-          <span>{readingTime(post)} min read</span>
+          <span>{minutes} min read</span>
         </div>
         <h1>{post.data.title}</h1>
         <p class="article-description">{post.data.description}</p>
-        <a class="article-byline" href="/about/">Zonkor</a>
+        <div class="byline-row">
+          <a class="article-byline" href="/about/">Zonkor</a>
+          <span class="saved-place" hidden>
+            <button type="button" class="resume-place"><Icon name="bookmark" size={15} /> Resume at <span class="saved-percent"></span></button>
+            <button type="button" class="remove-place" aria-label="Remove saved place" title="Remove saved place"><Icon name="close" size={14} /></button>
+          </span>
+        </div>
       </div>
       {post.data.cover !== 'note' && <div class="article-cover" transition:name={`art-${post.id}`}><Poster kind={post.data.cover} /></div>}
     </header>
@@ -54,7 +65,12 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'BlogPosting', headl
           <ol id="toc-list">{toc.map(heading =>
             <li class:list={{ 'toc-subheading': heading.depth === 3 }}><a href={`#${heading.slug}`}>{heading.text}</a></li>
           )}</ol>
-          <a class="toc-top" href="#top">Back to top <Icon name="arrow" size={16} /></a>
+          <div class="toc-actions">
+            {minutes >= 3 && <button type="button" class="save-place" aria-label="Save place" title="Save your place on this device" hidden>
+              <Icon name="bookmark" size={16} /><span>Save place</span>
+            </button>}
+            <a class="toc-top" href="#top">Back to top <Icon name="arrow" size={16} /></a>
+          </div>
         </nav>
       </aside>}
       <article class="prose" id="article-body"><Content /></article>
@@ -63,5 +79,13 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'BlogPosting', headl
       <div class="article-tags mono">{post.data.tags.map(tag => <a href={`/writing/?q=${encodeURIComponent(tag)}`}>#{tag}</a>)}</div>
       <a class="text-link" href="/writing/">All writing <Icon name="arrow" size={17} /></a>
     </div>
+    {next && <a class="read-next index-link" href={`/writing/${next.id}/`}>
+      <div class="index-art"><Poster kind={next.data.cover} /></div>
+      <div class="index-copy">
+        <div class="entry-meta"><span class="category-label">Read next</span><span>{readingTime(next)} min read</span></div>
+        <h2>{next.data.cardTitle ?? next.data.title}</h2>
+      </div>
+      <Icon name="arrow" size={23} />
+    </a>}
   </div>
 </Base>

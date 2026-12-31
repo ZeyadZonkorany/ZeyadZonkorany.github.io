@@ -1,7 +1,10 @@
 ---
-interface Props { name?: 'arrow' | 'external' | 'search' | 'sun' | 'moon' | 'close' | 'copy' | 'home' | 'file' | 'folder' | 'user'; size?: number; }
+interface Props { name?: 'arrow' | 'external' | 'search' | 'sun' | 'moon' | 'close' | 'copy' | 'home' | 'file' | 'folder' | 'user' | 'grid' | 'list' | 'bookmark'; size?: number; }
 const { name = 'arrow', size = 20 } = Astro.props;
 const paths = {
+  grid: 'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
+  list: 'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',
+  bookmark: 'M5 3h14v18l-7-5-7 5Z',
   arrow: 'M4 12h16M13 5l7 7-7 7',
   external: 'M6 18 18 6M6 6h12v12',
   search: 'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',

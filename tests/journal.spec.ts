@@ -384,3 +384,90 @@ test('mobile contents can be dismissed, jump to a visible heading, and return to
   await toc.getByRole('link', { name: 'Back to top' }).click();
   await expect(page.locator('.site-header')).toBeInViewport();
 });
+
+test('the archive remembers its layout and restores a shared filter after reading', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/writing/');
+  const grid = page.getByRole('button', { name: 'Grid view' });
+  const list = page.getByRole('button', { name: 'List view' });
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.archive-list')).toHaveCSS('display', 'grid');
+  await list.click();
+  await page.reload();
+  await expect(list).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.archive-entry p').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Research 4' }).click();
+  await page.locator('#article-search').fill('GHOST');
+  await expect(page).toHaveURL(/\/writing\/\?category=Research&q=GHOST$/);
+  await page.locator('.archive-entry:visible a').click();
+  await expect(page.locator('.article-header')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#article-search')).toHaveValue('GHOST');
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(1);
+  await expect(list).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL(/\/writing\/$/);
+  await grid.click();
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(9);
+  await expect(page.locator('.archive-entry p').first()).not.toBeVisible();
+});
+
+test('the two searches share one on-demand index and the menu loads its artwork on open', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path === '/search.json' || path === '/covers.svg') requests.push(path);
+  });
+  await page.goto('/writing/');
+  await page.getByRole('button', { name: 'Research 4' }).click();
+  expect(requests).toEqual([]);
+  await page.locator('.search-trigger').click();
+  const cover = page.locator('.command-cover use').first();
+  await expect.poll(() => cover.evaluate(el => (el as SVGUseElement).getBBox().width)).toBeGreaterThan(0);
+  expect(requests).toEqual(['/covers.svg']);
+  await page.locator('#quick-search').fill('repository');
+  await expect(page.locator('.command-result')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'All 9' }).click();
+  await page.locator('#article-search').fill('repository');
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(1);
+  expect(requests).toEqual(['/covers.svg', '/search.json']);
+});
+
+test('a missing full-text index leaves title search and filters usable', async ({ page }) => {
+  await page.route('**/search.json', route => route.abort());
+  await page.goto('/writing/?q=eclipse');
+  await expect(page.locator('#results-count')).toContainText('Titles and metadata only');
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(9);
+});
+
+test('readers can save, revisit and remove a place in a long article on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const path = '/writing/header-index-eclipse/';
+  await page.goto(path);
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * .45));
+  const resume = page.getByRole('button', { name: /Resume at/ });
+  await expect(resume).toBeHidden();
+  await page.getByRole('button', { name: 'Save place' }).click();
+  const offset = await page.evaluate(() => scrollY);
+  await expect(page.locator('.toast')).toContainText('on this device');
+  await page.goto('/writing/');
+  const card = page.locator(`.archive-entry a[href="${path}"]`);
+  await expect(card.locator('.saved-marker')).toBeVisible();
+  await card.click();
+  await expect(resume).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await resume.click();
+  await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), offset)).toBeLessThan(5);
+  await page.getByRole('link', { name: 'Back to top' }).click();
+  await page.getByRole('button', { name: 'Remove saved place' }).click();
+  await page.goto(path);
+  await expect(resume).toBeHidden();
+  await expect(page.locator('.read-next')).toHaveAttribute('href', '/writing/dnsjava-x25-unicode-digits/');
+  await page.locator('.read-next').click();
+  await expect(page).toHaveURL(/\/writing\/dnsjava-x25-unicode-digits\/$/);
+});

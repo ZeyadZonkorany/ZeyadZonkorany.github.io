@@ -4,8 +4,7 @@ import Icon from '../components/Icon.astro';
 import { brandZ } from '../lib/identity';
 import Wordmark from '../components/Wordmark.astro';
 import ribbonCard from '../assets/zonkor-ribbon.jpg';
-import { publishedPosts } from '../lib/posts';
-import { researchReferences } from '../lib/references';
+import { writingEntries } from '../lib/writing';
 import '@fontsource-variable/archivo/standard.css';
 import '@fontsource-variable/dm-sans';
 import '@fontsource/ibm-plex-mono/400.css';
@@ -23,13 +22,7 @@ const navigation = [
   { label: 'Projects', href: '/projects/', icon: 'folder' as const },
   { label: 'About', href: '/about/', icon: 'user' as const },
 ];
-const posts = await publishedPosts();
-const searchItems = [
-  ...navigation.map((item) => ({ title: item.label, href: item.href, label: 'Page', search: item.label.toLowerCase(), external: false })),
-  ...researchReferences.map((item) => ({ title: item.title, href: item.href, label: `${item.category} · ${item.source}`, search: `${item.title} ${item.tags.join(' ')} ${item.category} ${item.source}`.toLowerCase(), external: true })),
-  ...posts.map((post) => ({ title: post.data.title, href: `/writing/${post.id}/`, label: post.data.category, search: `${post.data.title} ${post.data.description} ${post.data.tags.join(' ')} ${post.body ?? ''}`.toLowerCase(), external: false })),
-];
-const searchData = JSON.stringify(searchItems);
+const entries = await writingEntries();
 ---
 <!doctype html>
 <html lang="en" data-theme="dark">
@@ -56,6 +49,7 @@ const searchData = JSON.stringify(searchItems);
     <script is:inline>
       (() => {
         try { document.documentElement.dataset.theme = localStorage.getItem('zonkor-theme-v2') === 'light' ? 'light' : 'dark'; } catch {}
+        try { if (localStorage.getItem('zonkor-archive') === 'list') document.documentElement.dataset.archiveView = 'list'; } catch {}
         document.documentElement.classList.add('js');
       })();
     </script>
@@ -83,9 +77,26 @@ const searchData = JSON.stringify(searchItems);
       <h2 class="sr-only" id="search-dialog-title">Search the site</h2>
       <div class="command-input"><Icon name="search" size={20} /><label class="sr-only" for="quick-search">Search writing and pages</label><input id="quick-search" type="search" placeholder="Search writing and pages…" autocomplete="off" /><button class="command-close" type="button" aria-label="Close search"><Icon name="close" size={18} /></button></div>
       <div class="command-results" aria-live="polite"></div>
-      <div class="command-footer mono"><span>↑ ↓ Select &nbsp; ↵ Open</span><span>esc Close</span></div>
+      <div class="command-footer mono"><span class="search-status" role="status">↑ ↓ Select &nbsp; ↵ Open</span><span>esc Close</span></div>
     </dialog>
-    <div id="quick-search-data" data-search={searchData} hidden></div>
+    <template id="quick-search-data">
+      {navigation.map(item =>
+        <a class="command-result command-page" href={item.href}>
+          <Icon name={item.icon} size={16} /><span class="command-title">{item.label}</span>
+        </a>
+      )}
+      {entries.map(item =>
+        <a class="command-result" href={item.href} target={item.external ? '_blank' : undefined} rel={item.external ? 'noopener noreferrer' : undefined}
+          data-search={`${item.tags.join(' ')} ${item.description} ${item.label}`.toLowerCase()}>
+          <svg class="command-cover" viewBox="0 0 720 520" aria-hidden="true"><use href={`/covers.svg#${item.cover}`} /></svg>
+          <span class="command-copy">
+            <span class="command-title">{item.title}</span>
+            <span class="command-label">{item.label}</span>
+          </span>
+          <Icon name={item.external ? 'external' : 'arrow'} size={16} />
+        </a>
+      )}
+    </template>
     <div class="toast" role="status" aria-live="polite"></div>
     <script src="../scripts/site.ts"></script>
   </body>

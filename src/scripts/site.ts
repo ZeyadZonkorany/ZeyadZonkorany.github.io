@@ -1,3 +1,6 @@
+import { setupPlaces } from './places';
+import { setupSearch } from './search';
+
 let pageController: AbortController | undefined;
 let toastTimer: ReturnType<typeof setTimeout>;
 
@@ -58,7 +61,7 @@ function setup() {
       wash.setAttribute('cy', String((event.clientY - rect.top) / rect.height * height));
     }, { passive: true, signal });
   });
-  document.querySelectorAll<HTMLElement>('.cover').forEach((cover) => {
+  document.querySelectorAll<HTMLElement>('.cover, .archive-art').forEach((cover) => {
     cover.addEventListener('pointermove', (event) => {
       if (event.pointerType === 'touch' || reduceMotion.matches) return;
       const rect = cover.getBoundingClientRect();
@@ -71,138 +74,7 @@ function setup() {
     }, { signal });
   });
 
-  const dialog = document.querySelector<HTMLDialogElement>('.command-menu');
-  const quickSearch = document.querySelector<HTMLInputElement>('#quick-search');
-  const results = document.querySelector<HTMLElement>('.command-results');
-  type SearchItem = { title: string; href: string; label: string; search: string; external: boolean };
-  const items: SearchItem[] = JSON.parse(document.querySelector<HTMLElement>('#quick-search-data')?.dataset.search ?? '[]');
-  if (dialog && quickSearch && results) {
-    let selected = 0;
-    let resultLinks: HTMLAnchorElement[] = [];
-    let returnFocus: HTMLElement | null = null;
-    const select = (index: number) => {
-      selected = index;
-      resultLinks.forEach((link, i) => link.classList.toggle('active', i === selected));
-      resultLinks[selected]?.scrollIntoView({ block: 'nearest' });
-    };
-    const renderResults = () => {
-      const terms = quickSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const matches = items.filter((item) => terms.every((term) => item.search.includes(term))).slice(0, 12);
-      results.replaceChildren();
-      resultLinks = [];
-      matches.forEach((item, index) => {
-        const link = document.createElement('a');
-        link.className = 'command-result';
-        link.href = item.href;
-        if (item.external) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
-        const copy = document.createElement('div');
-        copy.textContent = item.title;
-        const label = document.createElement('span');
-        label.textContent = item.label;
-        copy.append(label);
-        const arrow = document.createElement('span');
-        arrow.textContent = item.external ? '↗' : '↵';
-        arrow.setAttribute('aria-hidden', 'true');
-        link.append(copy, arrow);
-        link.addEventListener('focus', () => select(index), { signal });
-        link.addEventListener('click', () => dialog.close(), { signal });
-        results.append(link);
-        resultLinks.push(link);
-      });
-      if (!matches.length) {
-        const empty = document.createElement('p');
-        empty.className = 'command-empty';
-        empty.textContent = 'No results found.';
-        results.append(empty);
-      }
-      select(0);
-    };
-    const open = () => {
-      if (dialog.open) { dialog.close(); return; }
-      returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      quickSearch.value = '';
-      renderResults();
-      dialog.showModal();
-      quickSearch.focus();
-    };
-    document.querySelector('.search-trigger')?.addEventListener('click', open, { signal });
-    document.querySelector('.command-close')?.addEventListener('click', () => dialog.close(), { signal });
-    dialog.addEventListener('close', () => returnFocus?.focus(), { signal });
-    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); }, { signal });
-    quickSearch.addEventListener('input', renderResults, { signal });
-    dialog.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') { event.preventDefault(); dialog.close(); return; }
-      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && resultLinks.length) {
-        event.preventDefault();
-        select((selected + (event.key === 'ArrowDown' ? 1 : -1) + resultLinks.length) % resultLinks.length);
-        resultLinks[selected]?.focus();
-      }
-      if (event.key === 'Enter' && event.target === quickSearch && resultLinks.length) {
-        event.preventDefault();
-        resultLinks[selected]?.click();
-      }
-    }, { signal });
-    document.addEventListener('keydown', (event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); open(); }
-    }, { signal });
-  }
-
-  const search = document.querySelector<HTMLInputElement>('#article-search');
-  const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-button'));
-  const entries = Array.from(document.querySelectorAll<HTMLElement>('.archive-entry'));
-  let category = new URL(location.href).searchParams.get('category') ?? 'All';
-  if (!filterButtons.some((button) => button.dataset.category === category)) category = 'All';
-  if (search) {
-    const query = new URL(location.href).searchParams.get('q');
-    if (query) search.value = query;
-    const filter = () => {
-      const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      let visible = 0;
-      entries.forEach((entry) => {
-        const matchesCategory = category === 'All' || entry.dataset.postCategory === category;
-        const matchesSearch = terms.every((term) => (entry.dataset.search ?? '').includes(term));
-        entry.hidden = !(matchesCategory && matchesSearch);
-        if (!entry.hidden) visible++;
-      });
-      const count = document.querySelector('#results-count');
-      if (count) count.textContent = `${visible} ${visible === 1 ? 'entry' : 'entries'}`;
-      const empty = document.querySelector<HTMLElement>('#no-results');
-      if (empty) empty.hidden = visible > 0;
-      filterButtons.forEach((button) => {
-        const selected = button.dataset.category === category;
-        button.classList.toggle('selected', selected);
-        button.setAttribute('aria-pressed', String(selected));
-      });
-    };
-    filterButtons.forEach((button) => button.addEventListener('click', () => {
-      category = button.dataset.category ?? 'All';
-      filter();
-    }, { signal }));
-    search.addEventListener('input', filter, { signal });
-    document.querySelector('#reset-search')?.addEventListener('click', () => {
-      search.value = '';
-      category = 'All';
-      const url = new URL(location.href);
-      url.searchParams.delete('q');
-      url.searchParams.delete('category');
-      history.replaceState({}, '', url);
-      filter();
-      search.focus();
-    }, { signal });
-    document.addEventListener('keydown', (event) => {
-      const target = event.target as HTMLElement | null;
-      if (!document.querySelector('dialog[open]') && event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !target?.closest('input, textarea, [contenteditable]')) {
-        event.preventDefault();
-        search.focus();
-      }
-      if (event.key === 'Escape' && document.activeElement === search) {
-        search.value = '';
-        filter();
-        search.blur();
-      }
-    }, { signal });
-    filter();
-  }
+  setupSearch(signal);
 
   document.querySelector<HTMLButtonElement>('.share-button')?.addEventListener('click', async () => {
     const url = new URL(location.href);
@@ -239,6 +111,8 @@ function setup() {
       setTimeout(() => { button.textContent = 'COPY'; }, 2000);
     }, { signal });
   });
+
+  setupPlaces(signal, notify);
 
   const article = document.querySelector<HTMLElement>('#article-body');
   const progress = document.querySelector<HTMLElement>('#reading-progress-bar');
@@ -314,6 +188,7 @@ function setup() {
 
 document.addEventListener('astro:before-swap', (event) => {
   event.newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme;
+  event.newDocument.documentElement.dataset.archiveView = document.documentElement.dataset.archiveView ?? 'grid';
   event.newDocument.documentElement.classList.add('js');
 });
 document.addEventListener('astro:page-load', setup);

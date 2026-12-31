@@ -2,21 +2,27 @@
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
 import Poster from '../../components/Poster.astro';
-import { publishedPosts, formatDate, readingTime } from '../../lib/posts';
-import { researchReferences } from '../../lib/references';
-const posts = await publishedPosts();
-const entries = [
-  ...researchReferences.map((item) => ({ ...item, date: Date.parse(item.added), description: 'External reference · ZeroSploit', meta: 'Reference · ZeroSploit', search: `${item.title} ${item.tags.join(' ')} ZeroSploit`, external: true })),
-  ...posts.map((post) => ({ id: post.id, date: post.data.date.getTime(), title: post.data.title, href: `/writing/${post.id}/`, category: post.data.category, cover: post.data.cover, description: post.data.description, tags: post.data.tags, meta: `${formatDate(post.data.date)} · ${readingTime(post)} min read`, search: `${post.data.title} ${post.data.description} ${post.data.tags.join(' ')} ${post.body ?? ''}`, external: false })),
-].sort((a, b) => b.date - a.date);
+import { writingEntries } from '../../lib/writing';
+const entries = await writingEntries();
 const categories = ['All', 'Research', 'CTF', 'Notes'];
 ---
 <Base title="Writing — Zonkor" description="Security research, CTF writeups, technical notes, and research references selected by Zonkor.">
-  <section class="page-intro">
-    <h1>Writing<span class="accent">.</span></h1>
-    <p>Research, CTF writeups, and technical notes.</p>
-  </section>
   <section class="archive" aria-label="Writing archive">
+    <header class="page-intro archive-heading">
+      <h1>Writing<span class="accent">.</span></h1>
+      <label class="search-box">
+        <Icon name="search" size={17} /><span class="sr-only">Search articles</span>
+        <input type="search" id="article-search" placeholder="Search articles…" autocomplete="off" />
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+      <div class="view-switch" role="group" aria-label="Archive layout">
+        {(['grid', 'list'] as const).map(view =>
+          <button type="button" data-view={view} aria-label={view === 'grid' ? 'Grid view' : 'List view'} aria-pressed={view === 'grid'} title={view === 'grid' ? 'Grid view' : 'List view'}>
+            <Icon name={view} size={18} />
+          </button>
+        )}
+      </div>
+    </header>
     <div class="archive-controls">
       <div class="filter-group" role="group" aria-label="Filter by category">
         {categories.map(category =>
@@ -25,27 +31,25 @@ const categories = ['All', 'Research', 'CTF', 'Notes'];
           </button>
         )}
       </div>
-      <label class="search-box">
-        <Icon name="search" size={17} /><span class="sr-only">Search articles</span>
-        <input type="search" id="article-search" placeholder="Search articles…" autocomplete="off" />
-        <kbd aria-hidden="true">/</kbd>
-      </label>
-    </div>
-    <div class="archive-meta">
-      <span id="results-count" role="status" aria-live="polite">{entries.length} entries</span>
-      <span>External links open in a new tab ↗</span>
+      <div class="archive-meta">
+        <span id="results-count" role="status" aria-live="polite"></span>
+        <button type="button" id="clear-search" hidden>Clear filters <Icon name="close" size={13} /></button>
+      </div>
     </div>
     <div class="archive-list">
       {entries.map(entry =>
-        <article class="archive-entry" data-post-id={entry.id} data-post-category={entry.category} data-search={`${entry.search} ${entry.category}`.toLowerCase()}>
+        <article class="archive-entry" data-post-id={entry.id} data-post-category={entry.category}>
           <a class="index-link" href={entry.href} target={entry.external ? '_blank' : undefined} rel={entry.external ? 'noopener noreferrer' : undefined}>
             <div class="index-art archive-art" transition:name={`art-${entry.id}`}><Poster kind={entry.cover} /></div>
             <div class="index-copy">
               <div class="entry-meta">
                 <span class:list={['category-label', { research: entry.category === 'Research' }]}>{entry.category}</span>
                 <span>{entry.meta}</span>
+                {!entry.external && <span class="saved-marker" hidden><Icon name="bookmark" size={14} /><span class="sr-only">Saved at </span><span class="saved-percent"></span></span>}
               </div>
-              <h2>{entry.title}</h2>
+              <h2>{entry.title === entry.cardTitle ? entry.title : <>
+                <span class="full-title">{entry.title}</span><span class="card-title" title={entry.title}>{entry.cardTitle}</span>
+              </>}</h2>
               {!entry.external && <p>{entry.description}</p>}
               <div class="archive-tags mono">{entry.tags.map(tag => <span>#{tag}</span>)}</div>
             </div>
