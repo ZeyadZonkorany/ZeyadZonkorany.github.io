@@ -16,7 +16,7 @@ const { title = 'Zonkor — Security research', description = 'Web security rese
 const path = Astro.url.pathname;
 const canonical = new URL(path, Astro.site);
 const shareImage = new URL(socialImage ?? ribbonCard.src, Astro.site);
-const shareAlt = socialImage ? title : 'Zonkor framed by a flowing ribbon of copper and sage particles.';
+const shareAlt = socialImage ? title : 'Zonkor — Web Security Research, framed by a flowing ribbon of copper and sage particles.';
 const navigation = [
   { label: 'Home', href: '/', icon: 'home' as const },
   { label: 'Writing', href: '/writing/', icon: 'file' as const },

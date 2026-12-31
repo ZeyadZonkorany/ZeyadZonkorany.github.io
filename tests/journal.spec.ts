@@ -69,7 +69,7 @@ test('the homepage advertises a versioned ribbon image to link previews', async 
   expect(image.pathname).toMatch(/^\/_astro\/zonkor-ribbon\.[\w-]+\.jpg$/);
   await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image.href);
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
-  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /Zonkor/);
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /Zonkor — Web Security Research/);
   const response = await page.goto(image.pathname);
   expect(response?.headers()['content-type']).toContain('image/jpeg');
   await expect(page.locator('img')).toHaveJSProperty('naturalWidth', 1200);
