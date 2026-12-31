@@ -60,6 +60,22 @@ test('Research contains both credited source links and archive filters work', as
   await expect(page.getByRole('button', { name: 'Research 4' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('the homepage advertises a versioned ribbon image to link previews', async ({ page }) => {
+  await page.goto('/');
+  const meta = page.locator('meta[property="og:image"]');
+  await expect(meta).toHaveCount(1);
+  const image = new URL((await meta.getAttribute('content'))!);
+  expect(image.origin).toBe('https://zeyadzonkorany.github.io');
+  expect(image.pathname).toMatch(/^\/_astro\/zonkor-ribbon\.[\w-]+\.jpg$/);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image.href);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /Zonkor/);
+  const response = await page.goto(image.pathname);
+  expect(response?.headers()['content-type']).toContain('image/jpeg');
+  await expect(page.locator('img')).toHaveJSProperty('naturalWidth', 1200);
+  await expect(page.locator('img')).toHaveJSProperty('naturalHeight', 630);
+});
+
 test('Header Index Eclipse has its own poster, share image and full-size diagrams', async ({ page, request }) => {
   const path = '/writing/header-index-eclipse/';
   await page.goto('/');
@@ -82,6 +98,7 @@ test('Header Index Eclipse has its own poster, share image and full-size diagram
   }
   const sharePath = '/images/header-index-eclipse/social.png';
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://zeyadzonkorany.github.io' + sharePath);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', 'https://zeyadzonkorany.github.io' + sharePath);
   const share = await request.get(sharePath);
   expect(share.headers()['content-type']).toContain('image/png');
   const png = await share.body();
