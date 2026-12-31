@@ -1,10 +1,11 @@
-import { publishedPosts, formatDate, readingTime } from './posts';
+import { publishedPosts, postCategories, formatDate, readingTime } from './posts';
 import { researchReferences } from './references';
 
 export async function writingEntries() {
   const posts = await publishedPosts();
   const references = researchReferences.map(item => ({
     ...item,
+    categories: [item.category],
     cardTitle: item.title,
     date: Date.parse(item.added),
     description: '',
@@ -14,6 +15,7 @@ export async function writingEntries() {
   }));
   const articles = posts.map(post => {
     const { id, data } = post;
+    const categories = postCategories(post);
     const duration = `${readingTime(post)} min read`;
     return {
       id,
@@ -21,12 +23,12 @@ export async function writingEntries() {
       title: data.title,
       cardTitle: data.cardTitle ?? data.title,
       href: `/writing/${id}/`,
-      category: data.category,
+      categories,
       cover: data.cover,
       description: data.description,
       tags: data.tags,
       meta: `${formatDate(data.date)} · ${duration}`,
-      label: `${data.category} · ${duration}`,
+      label: `${categories.join(' · ')} · ${duration}`,
       external: false,
     };
   });

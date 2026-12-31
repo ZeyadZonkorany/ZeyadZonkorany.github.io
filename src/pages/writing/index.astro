@@ -27,7 +27,7 @@ const categories = ['All', 'Research', 'CTF', 'Notes'];
       <div class="filter-group" role="group" aria-label="Filter by category">
         {categories.map(category =>
           <button type="button" class:list={['filter-button', { selected: category === 'All' }]} data-category={category} aria-pressed={category === 'All'}>
-            {category}<span class="mono">{category === 'All' ? entries.length : entries.filter(entry => entry.category === category).length}</span>
+            {category}<span class="mono">{category === 'All' ? entries.length : entries.filter(entry => entry.categories.some(name => name === category)).length}</span>
           </button>
         )}
       </div>
@@ -38,12 +38,14 @@ const categories = ['All', 'Research', 'CTF', 'Notes'];
     </div>
     <div class="archive-list">
       {entries.map(entry =>
-        <article class="archive-entry" data-post-id={entry.id} data-post-category={entry.category}>
+        <article class="archive-entry" data-post-id={entry.id} data-post-categories={entry.categories.join(' ')}>
           <a class="index-link" href={entry.href} target={entry.external ? '_blank' : undefined} rel={entry.external ? 'noopener noreferrer' : undefined}>
             <div class="index-art archive-art" transition:name={`art-${entry.id}`}><Poster kind={entry.cover} /></div>
             <div class="index-copy">
               <div class="entry-meta">
-                <span class:list={['category-label', { research: entry.category === 'Research' }]}>{entry.category}</span>
+                {entry.categories.map(category =>
+                  <span class:list={['category-label', { research: category === 'Research' }]}>{category}</span>
+                )}
                 <span>{entry.meta}</span>
                 {!entry.external && <span class="saved-marker" hidden><Icon name="bookmark" size={14} /><span class="sr-only">Saved at </span><span class="saved-percent"></span></span>}
               </div>

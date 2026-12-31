@@ -6,16 +6,18 @@ import Wordmark from '../components/Wordmark.astro';
 import Ribbon from '../components/Ribbon.astro';
 import Poster from '../components/Poster.astro';
 import { researchReferences } from '../lib/references';
-import { publishedPosts, formatDate, readingTime } from '../lib/posts';
+import { publishedPosts, postCategories, formatDate, readingTime } from '../lib/posts';
 const posts = await publishedPosts();
-const latest = posts.find(post => post.data.category === 'Research');
-const writeups = posts.filter((post) => post.data.category === 'CTF');
+const researchPosts = posts.filter(post => postCategories(post).includes('Research'));
+const latest = researchPosts[0];
+const writeups = posts.filter(post => postCategories(post).includes('CTF'));
 const featuredWriteups = writeups.slice(0, 2);
 const olderWriteups = writeups.slice(2, 4);
+const writeupIds = new Set(writeups.slice(0, 4).map(post => post.id));
 const research = [
   ...researchReferences.map((item) => ({ ...item, date: item.added, external: true, meta: `Reference · ${item.source}` })),
-  ...posts.filter((post) => post.data.category === 'Research').map((post) => ({ id: post.id, title: post.data.cardTitle ?? post.data.title, href: `/writing/${post.id}/`, category: post.data.category, date: post.data.date.toISOString(), cover: post.data.cover, external: false, meta: `${formatDate(post.data.date)} · ${readingTime(post)} min read` })),
-].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 4);
+  ...researchPosts.map((post) => ({ id: post.id, title: post.data.cardTitle ?? post.data.title, href: `/writing/${post.id}/`, category: post.data.category, date: post.data.date.toISOString(), cover: post.data.cover, external: false, meta: `${formatDate(post.data.date)} · ${readingTime(post)} min read` })),
+].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 6);
 ---
 <Base>
   <section class="masthead" aria-label="Zonkor">
@@ -46,7 +48,7 @@ const research = [
     <div class="research-spread">
       {research.map(item =>
         <a class="research-feature" href={item.href} target={item.external ? '_blank' : undefined} rel={item.external ? 'noopener noreferrer' : undefined}>
-          <div class="cover" transition:name={`art-${item.id}`}><Poster kind={item.cover} /></div>
+          <div class="cover" transition:name={writeupIds.has(item.id) ? `research-${item.id}` : `art-${item.id}`}><Poster kind={item.cover} /></div>
           <div class="feature-meta mono">{item.meta}</div>
           <h3>{item.title}<Icon name={item.external ? 'external' : 'arrow'} size={21} /></h3>
         </a>

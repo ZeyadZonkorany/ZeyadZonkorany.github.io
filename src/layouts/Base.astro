@@ -87,7 +87,7 @@ const entries = await writingEntries();
       )}
       {entries.map(item =>
         <a class="command-result" href={item.href} target={item.external ? '_blank' : undefined} rel={item.external ? 'noopener noreferrer' : undefined}
-          data-search={`${item.tags.join(' ')} ${item.description} ${item.label}`.toLowerCase()}>
+          data-search={`${item.cardTitle} ${item.tags.join(' ')} ${item.description} ${item.label}`.toLowerCase()}>
           <svg class="command-cover" viewBox="0 0 720 520" aria-hidden="true"><use href={`/covers.svg#${item.cover}`} /></svg>
           <span class="command-copy">
             <span class="command-title">{item.title}</span>

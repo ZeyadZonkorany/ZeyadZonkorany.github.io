@@ -187,7 +187,7 @@
 .section-heading a { font-size: 13px; }
 .section-heading svg { color: var(--accent); }
 .research-spread, .ctf-feature-grid { display: grid; gap: var(--gap); }
-.research-spread { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(18px, 1.85vw, 26px); }
+.research-spread { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: clamp(36px, 4vw, 56px); }
 .ctf-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cover, .ctf-cover { overflow: hidden; aspect-ratio: 18/13; border-radius: 5px; }
 .cover .poster, .ctf-cover .poster { transition: transform .65s var(--ease); }

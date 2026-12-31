@@ -147,6 +147,7 @@ export function setupSearch(signal: AbortSignal) {
   const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-button'));
   const entries = Array.from(document.querySelectorAll<HTMLElement>('.archive-entry'), entry => ({
     entry, href: entry.querySelector('a')!.getAttribute('href')!,
+    categories: entry.dataset.postCategories!.split(' '),
   }));
   const count = document.querySelector<HTMLElement>('#results-count')!;
   const empty = document.querySelector<HTMLElement>('#no-results')!;
@@ -159,8 +160,8 @@ export function setupSearch(signal: AbortSignal) {
     const query = search.value.trim();
     const matches = new Set(searchFor(query).map(item => item.href));
     let visible = 0;
-    for (const { entry, href } of entries) {
-      const matchesCategory = category === 'All' || entry.dataset.postCategory === category;
+    for (const { entry, href, categories } of entries) {
+      const matchesCategory = category === 'All' || categories.includes(category);
       entry.hidden = !matchesCategory || !matches.has(href);
       if (!entry.hidden) visible++;
     }

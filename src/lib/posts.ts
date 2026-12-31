@@ -7,6 +7,10 @@ export async function publishedPosts() {
   return posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 }
 
+export function postCategories({ data }: Post) {
+  return [...new Set([data.category, ...data.alsoIn])];
+}
+
 export function readingTime(post: Post) {
   return Math.max(1, Math.ceil((post.body ?? '').trim().split(/\s+/).length / 200));
 }

@@ -4,6 +4,7 @@ cardTitle: "Wings: Crossing layers"
 description: "Wings connects HTTP state confusion, a ZIP write primitive, and a forged libuv callback under PIE and ASLR."
 date: 2026-11-21T00:01:00Z
 category: CTF
+alsoIn: [Research]
 event: Wings
 cover: wings
 tags: [web, http, nodejs, libuv, aslr, zip]

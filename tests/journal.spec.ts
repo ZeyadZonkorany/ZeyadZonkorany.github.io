@@ -33,8 +33,8 @@ test('dark is the default, navigation is separated, and the selected theme persi
 test('Research contains both credited source links and archive filters work', async ({ page }) => {
   await page.goto('/writing/');
   await expect(page.locator('.archive-entry:visible')).toHaveCount(9);
-  await page.getByRole('button', { name: 'Research 4' }).click();
-  await expect(page.locator('.archive-entry:visible')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Research 6' }).click();
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(6);
   for (const [title, href] of researchLinks) {
     const link = page.locator('.archive-list').getByRole('link', { name: title, exact: false });
     await expect(link).toHaveAttribute('href', href);
@@ -56,8 +56,9 @@ test('Research contains both credited source links and archive filters work', as
   await page.keyboard.press('Escape');
   await expect(page.locator('.archive-entry:visible')).toHaveCount(9);
   await page.goto('/writing/?category=Research&q=CSS');
-  await expect(page.locator('.archive-entry:visible')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Research 4' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.archive-entry:visible')).toHaveCount(2);
+  await expect(page.locator('.archive-entry:visible a[href="/writing/sos-styles-origins-state/"]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Research 6' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the homepage advertises a versioned ribbon image to link previews', async ({ page }) => {
@@ -107,7 +108,7 @@ test('Header Index Eclipse has its own poster, share image and full-size diagram
 
 test('dnsjava research is featured with its advisory, reproducer, and fix status', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.research-feature')).toHaveCount(4);
+  await expect(page.locator('.research-feature')).toHaveCount(6);
   await expect(page.locator('.research-feature[href="/writing/dnsjava-x25-unicode-digits/"] .poster-x25')).toBeVisible();
   for (const [, href] of researchLinks) {
     await expect(page.locator(`.research-feature[href="${href}"]`)).toBeVisible();
@@ -138,6 +139,34 @@ test('code blocks stay readable in both themes and keep controls visible while s
     const after = await copy.boundingBox();
     expect(after!.x).toBeCloseTo(before!.x, 0);
     await pre.evaluate((element) => { element.scrollLeft = 0; });
+  }
+});
+
+test('SOS and Wings are listed under both Research and CTF, once per archive view', async ({ page }) => {
+  const paths = ['/writing/sos-styles-origins-state/', '/writing/wings-crossing-layers/'];
+  await page.goto('/');
+  for (const href of paths) {
+    await expect(page.locator(`.research-feature[href="${href}"]`)).toBeVisible();
+    await expect(page.locator(`.ctf-feature[href="${href}"]`)).toBeVisible();
+  }
+  const names = await page.locator('.cover, .ctf-cover').evaluateAll(els => els.map(el => getComputedStyle(el).viewTransitionName));
+  expect(new Set(names).size).toBe(names.length);
+  for (const category of ['Research', 'CTF', 'All']) {
+    await page.goto('/writing/?category=' + category);
+    for (const href of paths) {
+      const entry = page.locator(`.archive-entry a[href="${href}"]`);
+      await expect(entry).toBeVisible();
+      await expect(entry.locator('.category-label')).toHaveText(['CTF', 'Research']);
+    }
+  }
+  await page.locator('.search-trigger').click();
+  await page.locator('#quick-search').fill('CTF Research');
+  for (const href of paths) {
+    await expect(page.locator(`.command-result[href="${href}"] .command-label`)).toContainText('CTF · Research');
+  }
+  for (const href of paths) {
+    await page.goto(href);
+    await expect(page.locator('.article-header .category-label')).toHaveText(['CTF', 'Research']);
   }
 });
 
@@ -396,7 +425,7 @@ test('the archive remembers its layout and restores a shared filter after readin
   await page.reload();
   await expect(list).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.archive-entry p').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Research 4' }).click();
+  await page.getByRole('button', { name: 'Research 6' }).click();
   await page.locator('#article-search').fill('GHOST');
   await expect(page).toHaveURL(/\/writing\/\?category=Research&q=GHOST$/);
   await page.locator('.archive-entry:visible a').click();
@@ -419,7 +448,7 @@ test('the two searches share one on-demand index and the menu loads its artwork 
     if (path === '/search.json' || path === '/covers.svg') requests.push(path);
   });
   await page.goto('/writing/');
-  await page.getByRole('button', { name: 'Research 4' }).click();
+  await page.getByRole('button', { name: 'Research 6' }).click();
   expect(requests).toEqual([]);
   await page.locator('.search-trigger').click();
   const cover = page.locator('.command-cover use').first();

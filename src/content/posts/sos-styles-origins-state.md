@@ -3,6 +3,7 @@ title: "SOS: Styles, Origins, and State"
 description: "A two-origin challenge chain through prototype pollution, Partytown, CSP, CSS layout, and cache timing."
 date: 2026-11-21T00:02:00Z
 category: CTF
+alsoIn: [Research]
 event: SOS
 cover: sos
 tags: [web, prototype-pollution, partytown, css, xs-leak, chromium]
